@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F8F6FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100E1C" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rakamlar">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Margifold rakamlar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F8F6FF; --card: #FFFFFF; --ink: #170D35; --muted: #625B80; --plum: #4C33CC; --lav: #E6DFFF;
+    --soft: #C9BDF7; --orange: #F24D18; --line: #E9E3FB; --good: #0B8A5C; --shadow: 0 1px 0 rgba(23, 13, 53, .04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #100E1C; --card: #1B1830; --ink: #F8F6FF; --muted: #B9B2D6; --plum: #B6A0FF; --lav: #242039;
+      --soft: #4A3F80; --orange: #FF7A4D; --line: #2B2647; --good: #4FD6A3; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 500 16px/1.45 Nunito, ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1, h2, p { margin: 0; }
+  button { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  header img { width: 40px; height: 40px; border-radius: 11px; }
+  h1 { font-size: clamp(18px, 5.6vw, 24px); font-weight: 900; letter-spacing: -.01em; line-height: 1.1; white-space: nowrap; }
+  h1 span { color: var(--plum); }
+  .live { margin-left: auto; display: flex; align-items: center; gap: 8px; border: 0; background: var(--card); border-radius: 999px;
+    padding: 8px 14px 8px 12px; font-size: 14px; font-weight: 700; color: var(--muted); white-space: nowrap; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
+  .live.wait .dot { background: var(--soft); }
+  .live.bad .dot { background: var(--orange); }
+  @media (prefers-reduced-motion: no-preference) {
+    .live:not(.wait):not(.bad) .dot { animation: pulse 2.4s ease-out infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+  }
+
+  .seg { display: inline-flex; background: var(--lav); border-radius: 999px; padding: 4px; }
+  .seg button { border: 0; background: none; border-radius: 999px; padding: 8px 16px; font-weight: 800; font-size: 15px; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--plum); color: var(--paper); }
+  .lead { margin: 14px 0 6px; font-size: 19px; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
+  .lead b { color: var(--plum); font-weight: 900; }
+  .hint { color: var(--muted); font-size: 14px; }
+
+  section { margin-top: 26px; }
+  h2 { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  h2 small { font-size: inherit; font-weight: 700; letter-spacing: 0; text-transform: none; opacity: .85; }
+  .card { background: var(--card); border-radius: 20px; padding: 16px; box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile { background: var(--card); border-radius: 20px; padding: 14px 16px 13px; box-shadow: 0 0 0 1px var(--line), var(--shadow); min-width: 0; }
+  .tile .k { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .tile .v { font-size: clamp(34px, 10vw, 46px); font-weight: 900; line-height: 1.05; letter-spacing: -.02em; margin-top: 2px; }
+  .tile .s { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .tile.hot { background: var(--plum); box-shadow: none; }
+  .tile.hot .k, .tile.hot .s { color: color-mix(in srgb, var(--paper) 78%, transparent); }
+  .tile.hot .v { color: var(--paper); }
+  .money .v { color: var(--orange); font-size: clamp(26px, 7.5vw, 34px); }
+  .cols { display: grid; gap: 26px 20px; margin-top: 26px; }
+  .cols > section { margin-top: 0; min-width: 0; }
+  @media (min-width: 760px) {
+    .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .cols { grid-template-columns: 1fr 1fr; }
+  }
+
+  .chart { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 6px; }
+  .day { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; border: 0; padding: 0; background: none; cursor: pointer;
+    border-radius: 6px; position: relative; }
+  .day i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: var(--soft); position: relative; min-height: 3px; }
+  .day i b { position: absolute; left: 0; right: 0; bottom: 0; border-radius: inherit; background: var(--plum); }
+  .day.zero i { background: var(--lav); }
+  .day[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px -1px -6px; border-radius: 7px; box-shadow: 0 0 0 2px var(--ink); }
+  .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--soft); }
+  .legend i.new { background: var(--plum); }
+  .picked { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .picked .d { font-weight: 800; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .facts span { background: var(--lav); border-radius: 999px; padding: 4px 11px; font-size: 14px; font-weight: 700; }
+  .facts span b { font-weight: 900; color: var(--plum); }
+
+  .rows { display: grid; gap: 12px; }
+  .row .top { display: flex; align-items: baseline; gap: 10px; }
+  .row .name { font-weight: 700; min-width: 0; }
+  .row .val { margin-left: auto; font-weight: 900; white-space: nowrap; }
+  .row .pct { color: var(--muted); font-weight: 700; font-size: 14px; white-space: nowrap; min-width: 44px; text-align: right; }
+  .track { height: 8px; border-radius: 99px; background: var(--lav); margin-top: 6px; overflow: hidden; }
+  .track i { display: block; height: 100%; border-radius: inherit; background: var(--plum); min-width: 0; }
+  .row.accent .track i { background: var(--orange); }
+  .row.accent .val { color: var(--orange); }
+  .note { margin-top: 14px; padding: 11px 14px; border-radius: 14px; background: var(--lav); font-weight: 700; font-size: 15px; text-wrap: pretty; }
+  .note b { color: var(--plum); font-weight: 900; }
+  .plain { display: grid; gap: 0; }
+  .plain div { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .plain div:first-child { border-top: 0; padding-top: 0; }
+  .plain div:last-child { padding-bottom: 0; }
+  .plain .val { margin-left: auto; font-weight: 900; }
+  .plain .sub { color: var(--muted); font-size: 14px; font-weight: 700; min-width: 44px; text-align: right; }
+  .sub-h { font-size: 14px; font-weight: 800; color: var(--muted); margin: 16px 0 8px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .three .tile { padding: 12px 12px 11px; text-align: center; }
+  .three .v { font-size: clamp(26px, 8vw, 36px); }
+
+  details { margin-top: 30px; color: var(--muted); font-size: 15px; }
+  summary { cursor: pointer; font-weight: 800; color: var(--ink); padding: 6px 0; }
+  details p { margin-top: 10px; text-wrap: pretty; }
+  details b { color: var(--ink); }
+  .gate { text-align: center; padding: 18vh 8px 0; }
+  .gate h1 { font-size: 26px; margin: 16px 0 8px; }
+  .gate img { width: 76px; height: 76px; border-radius: 20px; }
+  .gate button { margin-top: 18px; border: 0; background: var(--plum); color: var(--paper); font-weight: 800; border-radius: 999px; padding: 12px 22px; cursor: pointer; }
+  .skel { color: transparent !important; background: var(--lav); border-radius: 10px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="gate" id="gate" hidden>
+    <img src="icon.png" alt="">
+    <h1 id="gate-title">Bu sayfa özel bağlantıyla açılır</h1>
+    <p class="hint" id="gate-text">Sana gönderilen bağlantının tamamını aç.</p>
+    <button id="gate-retry" hidden>Tekrar dene</button>
+  </div>
+
+  <div id="panel" hidden>
+    <header>
+      <img src="icon.png" alt="">
+      <h1><span>Margifold</span> rakamlar</h1>
+      <button class="live wait" id="live" title="Canlı. Şimdi yenilemek için dokun" aria-label="Canlı, son okuma saati. Yenilemek için dokun"><span class="dot"></span><span id="live-text">Okunuyor</span></button>
+    </header>
+
+    <div class="seg" role="group" aria-label="Hangi sürümler">
+      <button data-kind="store" aria-pressed="true">Mağaza</button>
+      <button data-kind="test" aria-pressed="false">Test</button>
+    </div>
+
+    <p class="lead" id="lead">Bugün <b class="num" id="lead-open">0</b> kişi açtı. Son 30 günde <b class="num" id="lead-new">0</b> yeni kurulum, <b class="num" id="lead-trial">0</b> deneme başlangıcı var.</p>
+    <p class="lead" id="lead-empty" hidden>Bu sürümlerden henüz veri gelmedi. İnsanlar 1.1.2'ye geçtikçe burası dolacak.</p>
+    <p class="hint" id="kind-hint" hidden>Test: bizim simülatör ve deneme telefonlarımız. Gerçek kullanıcı değil.</p>
+
+    <section>
+      <h2>Bugün</h2>
+      <div class="tiles">
+        <div class="tile hot"><div class="k">Uygulamayı açan</div><div class="v num" id="t-open">0</div><div class="s">dün <span class="num" id="y-open">0</span></div></div>
+        <div class="tile"><div class="k">Yeni kurulum</div><div class="v num" id="t-new">0</div><div class="s">dün <span class="num" id="y-new">0</span></div></div>
+        <div class="tile"><div class="k">Widget'ı ekranda</div><div class="v num" id="t-widget">0</div><div class="s">dün <span class="num" id="y-widget">0</span></div></div>
+        <div class="tile"><div class="k">Ödeme ekranı açıldı</div><div class="v num" id="t-pay">0</div><div class="s">dün <span class="num" id="y-pay">0</span></div></div>
+      </div>
+    </section>
+
+    <section id="money">
+      <h2>Para <small>· RevenueCat, şu an</small></h2>
+      <div class="tiles money">
+        <div class="tile"><div class="k">Aktif deneme</div><div class="v num" id="m-trial">0</div></div>
+        <div class="tile"><div class="k">Aktif abone</div><div class="v num" id="m-sub">0</div></div>
+        <div class="tile"><div class="k">Aylık düzenli gelir</div><div class="v num" id="m-mrr">$0</div></div>
+        <div class="tile"><div class="k">Son 28 gün gelir</div><div class="v num" id="m-rev">$0</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Son 30 gün <small>· güne dokun</small></h2>
+      <div class="card">
+        <div class="legend"><span><i></i>Açan kişi</span><span><i class="new"></i>Bunların yenisi</span></div>
+        <div class="chart" id="chart" role="group" aria-label="Son 30 günde her gün uygulamayı açan kişi sayısı"></div>
+        <div class="axis"><span id="ax-first"></span><span id="ax-mid"></span><span id="ax-last"></span></div>
+        <div class="picked">
+          <div class="d" id="p-day"></div>
+          <div class="facts" id="p-facts"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="cols">
+      <section>
+        <h2>Karşılamada nerede bırakıyorlar <small>· 30 gün</small></h2>
+        <div class="card">
+          <div class="rows" id="onb"></div>
+          <p class="note" id="onb-note" hidden>En çok kişi <b id="onb-step"></b> adımında bırakıyor: <b class="num" id="onb-lost"></b> kişi oradan ileri gitmedi.</p>
+          <p class="note" id="onb-ok" hidden>Başlayan herkes karşılamayı bitirdi.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Ödeme ekranı <small>· 30 gün</small></h2>
+        <div class="card">
+          <div class="rows" id="pay"></div>
+          <div id="src-wrap" hidden>
+            <div class="sub-h">Ekran nereden açıldı</div>
+            <div class="plain" id="src"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Geri geliyorlar mı</h2>
+        <div class="three" id="back"></div>
+        <p class="hint" style="margin-top:8px">Kuran kişilerden kaçı o gün uygulamayı yine açtı. Günü dolmamış kurulumlar sayılmaz.</p>
+      </section>
+
+      <section>
+        <h2>Widget ve Pro <small>· 30 gün</small></h2>
+        <div class="card">
+          <div class="rows" id="state"></div>
+          <div class="sub-h">İlk kez yapanlar</div>
+          <div class="plain" id="first"></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Ne yapıyorlar <small>· 30 gün</small></h2>
+        <div class="card">
+          <div class="plain" id="use"></div>
+          <div id="look-wrap" hidden>
+            <div class="sub-h">Kelime arama sonuçları</div>
+            <div class="plain" id="look"></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Kimler <small>· 30 gün, açan kişi</small></h2>
+        <div class="card">
+          <div class="plain" id="plat"></div>
+          <div class="sub-h">Ülke</div>
+          <div class="plain" id="geo"></div>
+        </div>
+      </section>
+    </div>
+
+    <details>
+      <summary>Bu sayılar ne demek?</summary>
+      <p><b>Kişi</b> aslında telefondur: uygulamanın kurulu olduğu her telefon bir kişi sayılır. Kimlik tutulmadığı için aynı insanın iki telefonu iki kişi görünür.</p>
+      <p><b>Açan</b>: o gün uygulamayı en az bir kez açan telefon. <b>Yeni kurulum</b>: uygulamayı ilk kez o gün açan telefon. <b>Widget'ı ekranda</b>: o gün ana ekranında Margifold widget'ı görünen telefon.</p>
+      <p><b>Karşılama</b> adımları telefon başına bir kez sayılır. <b>Ödeme ekranı</b> satırları ise her açılışta sayılır, yani aynı kişi iki kez açarsa iki olur.</p>
+      <p><b>Kart çalışma, quiz, widget'a dokunma</b>: kişi başına günde bir sayılır. 3 kişi 2'şer gün kart çalıştıysa 6 görünür.</p>
+      <p>Sayılar yalnızca <b>1.1.2 ve sonrası</b> sürümlerden gelir. Eski sürümdeki kullanıcılar güncelleyene kadar görünmez. Apple ve Google'ın inceleme ekipleri uygulamayı açtığında onlar da sayılır. Ayarlar'dan ölçümü kapatan kullanıcılar sayılmaz.</p>
+      <p>Mağaza sayfası görüntülenmesi ve indirme sayıları burada yok: Apple ve Google bunları bir iki gün gecikmeyle veriyor. Gelir rakamları RevenueCat'ten gelir ve birkaç dakikada bir yenilenir.</p>
+      <p>Sayfa açıkken her dakika kendini yeniler. Günler UTC saatine göre döner (Türkiye'de 03:00).</p>
+    </details>
+  </div>
+</main>
+
+<script>
+(() => {
+  const ENDPOINT = "https://qoeiwgpblkpspsrftget.supabase.co/functions/v1/stats";
+  const LABEL = {
+    karsilama: { welcome: "Karşılama", language: "Dil seçimi", level: "Seviye", cards: "İlk kartlar", memory: "Hafıza", widget: "Widget tanıtımı", offer: "Pro teklifi", done: "Bitirdi" },
+    odeme: { view: "Ekran açıldı", checkout: "Satın al'a basıldı", trial: "Deneme başladı", purchase: "Satın alındı", cancel: "Ödemeden vazgeçildi", free: "Ücretsiz devam edildi" },
+    kaynak: { onboarding: "Karşılamanın sonu", today: "Bugün ekranı", locked: "Kilitli içerik", level: "Seviye değiştirme", word: "Kelime ekleme", settings: "Ayarlar", widget: "Widget", other: "Diğer" },
+    kullanim: { cards: "Kart çalışma", quiz: "Quiz", widget_tap: "Widget'a dokunma", word_added: "Eklenen kelime" },
+    ilk: { widget_first: "İlk widget'ını ekleyen", notif_on: "Hatırlatmayı açan", notif_off: "Hatırlatmayı reddeden", word_first: "İlk kelimesini ekleyen" },
+    arama: { ok: "Buldu", none: "Bulamadı", limit: "Günlük sınır doldu", error: "Hata verdi" },
+    durum: { widget: "Widget kurulu olan açılışlar", pro: "Pro olan açılışlar" },
+    donus: { d1: "Ertesi gün", d3: "3. gün", d7: "7. gün" },
+    platform: { ios: "iPhone", android: "Android" },
+  };
+  const $ = (id) => document.getElementById(id);
+  const number = new Intl.NumberFormat("tr-TR");
+  const money = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: 0 });
+  const dayLong = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" });
+  const dayShort = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
+  const clock = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  const regions = (() => { try { return new Intl.DisplayNames(["tr"], { type: "region" }); } catch { return null; } })();
+  const date = (day) => new Date(day + "T00:00:00Z");
+  const percent = (part, whole) => (whole > 0 ? "%" + Math.round((100 * part) / whole) : "");
+
+  // The key rides in the link's fragment, which browsers never send to a server; it is kept on this device so the
+  // page still opens from a bookmark that lost it.
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const fromLink = /(?:^#|&)k=([A-Za-z0-9_-]{32,128})/.exec(location.hash);
+  if (fromLink) store.set("panel.key", fromLink[1]);
+  const key = fromLink ? fromLink[1] : store.get("panel.key");
+
+  let data = null, kind = store.get("panel.kind") === "test" ? "test" : "store", picked = null, timer = null, loading = false;
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function gate(title, text, retry) {
+    $("panel").hidden = true; $("gate").hidden = false;
+    $("gate-title").textContent = title; $("gate-text").textContent = text; $("gate-retry").hidden = !retry;
+  }
+
+  function status(state, text) {
+    $("live").className = "live" + (state ? " " + state : "");
+    $("live-text").textContent = text;
+  }
+
+  /** A labelled bar: name, count, share, and a track filled to the share. */
+  function bar(name, value, share, fill, accent) {
+    const row = el("div", "row" + (accent ? " accent" : ""));
+    const top = el("div", "top");
+    top.append(el("span", "name", name), el("span", "val num", number.format(value)), el("span", "pct num", share));
+    const track = el("div", "track"), inner = el("i");
+    inner.style.width = Math.max(0, Math.min(100, fill)) + "%";
+    track.append(inner); row.append(top, track);
+    return row;
+  }
+
+  function line(name, value, sub) {
+    const row = el("div");
+    row.append(el("span", "", name), el("span", "val num", number.format(value)));
+    if (sub !== undefined) row.append(el("span", "sub num", sub));
+    return row;
+  }
+
+  function render() {
+    if (!data) return;
+    const days = data.gunluk.filter((row) => row.kind === kind);
+    const rows = (group) => data.sayilar.filter((row) => row.kind === kind && row.grup === group);
+    const one = (group, code) => rows(group).find((row) => row.kod === code) || { sayi: 0, taban: 0 };
+    const today = days[days.length - 1] || {}, yesterday = days[days.length - 2] || {};
+    const opened = days.reduce((sum, row) => sum + row.acan, 0);
+
+    document.querySelectorAll(".seg button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.kind === kind)));
+    $("kind-hint").hidden = kind !== "test";
+    $("lead").hidden = opened === 0; $("lead-empty").hidden = opened !== 0;
+    $("lead-open").textContent = number.format(today.acan || 0);
+    $("lead-new").textContent = number.format(one("ozet", "new").sayi);
+    $("lead-trial").textContent = number.format(one("odeme", "trial").sayi);
+
+    for (const [id, field] of [["open", "acan"], ["new", "yeni"], ["widget", "widget"], ["pay", "odeme"]]) {
+      $("t-" + id).textContent = number.format(today[field] || 0);
+      $("y-" + id).textContent = number.format(yesterday[field] || 0);
+    }
+
+    $("money").hidden = !data.para || kind !== "store";
+    if (data.para) {
+      $("m-trial").textContent = number.format(data.para.deneme);
+      $("m-sub").textContent = number.format(data.para.abone);
+      $("m-mrr").textContent = money.format(data.para.mrr);
+      $("m-rev").textContent = money.format(data.para.gelir);
+    }
+
+    // Thirty days: a bar per day for who opened the app, the darker part of it the installs that were new that day.
+    const top = Math.max(1, ...days.map((row) => row.acan));
+    if (!picked || !days.some((row) => row.day === picked)) picked = today.day;
+    $("chart").replaceChildren(...days.map((row) => {
+      const column = el("button", "day" + (row.acan ? "" : " zero"));
+      column.type = "button";
+      column.setAttribute("aria-pressed", String(row.day === picked));
+      column.setAttribute("aria-label", `${dayShort.format(date(row.day))}: ${row.acan} açan, ${row.yeni} yeni`);
+      const whole = el("i"), fresh = el("b");
+      whole.style.height = row.acan ? Math.max(4, (100 * row.acan) / top) + "%" : "3px";
+      fresh.style.height = row.acan ? (100 * row.yeni) / row.acan + "%" : "0";
+      whole.append(fresh); column.append(whole);
+      column.addEventListener("click", () => { picked = row.day; render(); });
+      return column;
+    }));
+    if (days.length) {
+      $("ax-first").textContent = dayShort.format(date(days[0].day));
+      $("ax-mid").textContent = dayShort.format(date(days[Math.floor(days.length / 2)].day));
+      $("ax-last").textContent = "bugün";
+    }
+    const chosen = days.find((row) => row.day === picked) || today;
+    $("p-day").textContent = chosen.day ? dayLong.format(date(chosen.day)) + (chosen.day === today.day ? " (bugün)" : "") : "";
+    $("p-facts").replaceChildren(...[["açan", chosen.acan], ["yeni", chosen.yeni], ["widget ekranda", chosen.widget], ["kilit ekranı widget'ı", chosen.kilit],
+      ["kart çalışan", chosen.kart], ["ödeme ekranı", chosen.odeme], ["deneme", chosen.deneme], ["satın alma", chosen.satin]].map(([name, value]) => {
+      const chip = el("span"); chip.append(el("b", "num", number.format(value || 0)), " " + name); return chip;
+    }));
+
+    // Onboarding: each step as a share of the people who saw the first one, and where the most are lost.
+    const steps = rows("karsilama"), started = steps.length ? steps[0].sayi : 0;
+    $("onb").replaceChildren(...steps.map((step) =>
+      bar(LABEL.karsilama[step.kod] || step.kod, step.sayi, percent(step.sayi, started), started ? (100 * step.sayi) / started : 0, step.kod === "done")));
+    let worst = null;
+    for (let i = 0; i + 1 < steps.length; i++) {
+      const lost = steps[i].sayi - steps[i + 1].sayi;
+      if (lost > 0 && (!worst || lost > worst.lost)) worst = { lost, at: steps[i].kod };
+    }
+    $("onb-note").hidden = !worst; $("onb-ok").hidden = !(started > 0 && !worst);
+    if (worst) { $("onb-step").textContent = LABEL.karsilama[worst.at] || worst.at; $("onb-lost").textContent = number.format(worst.lost); }
+
+    const pay = rows("odeme"), views = pay.length ? pay[0].sayi : 0;
+    $("pay").replaceChildren(...pay.map((step) =>
+      bar(LABEL.odeme[step.kod] || step.kod, step.sayi, step.kod === "view" ? "" : percent(step.sayi, views), views ? (100 * step.sayi) / views : 0,
+        step.kod === "trial" || step.kod === "purchase")));
+    const sources = rows("kaynak").filter((row) => row.sayi > 0).sort((a, b) => b.sayi - a.sayi);
+    $("src-wrap").hidden = !sources.length;
+    $("src").replaceChildren(...sources.map((row) => line(LABEL.kaynak[row.kod] || row.kod, row.sayi, percent(row.sayi, row.taban))));
+
+    $("back").replaceChildren(...rows("donus").map((row) => {
+      const tile = el("div", "tile");
+      tile.append(el("div", "k", LABEL.donus[row.kod] || row.kod), el("div", "v num", row.taban ? percent(row.sayi, row.taban) : "…"),
+        el("div", "s num", row.taban ? `${number.format(row.taban)} kişiden ${number.format(row.sayi)}` : "henüz erken"));
+      return tile;
+    }));
+
+    $("state").replaceChildren(...rows("durum").map((row) =>
+      bar(LABEL.durum[row.kod] || row.kod, row.sayi, percent(row.sayi, row.taban), row.taban ? (100 * row.sayi) / row.taban : 0, row.kod === "pro")));
+    $("first").replaceChildren(...rows("ilk").map((row) => line(LABEL.ilk[row.kod] || row.kod, row.sayi)));
+    $("use").replaceChildren(...rows("kullanim").map((row) => line(LABEL.kullanim[row.kod] || row.kod, row.sayi)));
+    const lookups = rows("arama");
+    $("look-wrap").hidden = !lookups.some((row) => row.sayi > 0);
+    $("look").replaceChildren(...lookups.map((row) => line(LABEL.arama[row.kod] || row.kod, row.sayi, percent(row.sayi, row.taban))));
+
+    const split = data.kirilim.filter((row) => row.kind === kind);
+    const platforms = ["ios", "android"].map((code) => split.find((row) => row.tur === "platform" && row.kod === code) || { kod: code, acan: 0, yeni: 0 });
+    $("plat").replaceChildren(...platforms.map((row) => line(LABEL.platform[row.kod], row.acan, percent(row.acan, opened))));
+    const places = split.filter((row) => row.tur === "ulke");
+    $("geo").replaceChildren(...(places.length ? places.map((row) => {
+      const valid = /^[A-Z]{2}$/.test(row.kod);
+      const flag = valid ? String.fromCodePoint(...[...row.kod].map((letter) => 0x1F1E6 + letter.charCodeAt(0) - 65)) + " " : "";
+      const name = valid ? ((regions && regions.of(row.kod)) || row.kod) : "Bilinmiyor";
+      return line(flag + name, row.acan, percent(row.acan, opened));
+    }) : [el("div", "hint", "Henüz yok")]));
+  }
+
+  async function load() {
+    if (loading) return;
+    loading = true;
+    if (!data) status("wait", "Okunuyor");
+    try {
+      const response = await fetch(ENDPOINT, { headers: { "x-panel-key": key }, cache: "no-store" });
+      if (response.status === 401) { gate("Bağlantı geçersiz", "Bu bağlantı artık çalışmıyor. Yenisini iste.", false); clearInterval(timer); return; }
+      if (!response.ok) throw new Error(String(response.status));
+      data = await response.json();
+      $("gate").hidden = true; $("panel").hidden = false;
+      render();
+      status("", clock.format(new Date(data.okundu)));
+    } catch {
+      if (data) status("bad", "Bağlantı yok");
+      else gate("Rakamlar okunamadı", "İnternet bağlantını kontrol edip tekrar dene.", true);
+    } finally {
+      loading = false;
+    }
+  }
+
+  if (!key) { gate("Bu sayfa özel bağlantıyla açılır", "Sana gönderilen bağlantının tamamını aç.", false); return; }
+  document.querySelectorAll(".seg button").forEach((button) => button.addEventListener("click", () => {
+    kind = button.dataset.kind; store.set("panel.kind", kind); picked = null; render();
+  }));
+  $("live").addEventListener("click", load);
+  $("gate-retry").addEventListener("click", load);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  timer = setInterval(() => { if (!document.hidden) load(); }, 60_000);
+  load();
+})();
+</script>
+</body>
+</html>
